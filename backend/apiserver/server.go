@@ -2,6 +2,7 @@ package apiserver
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"net"
@@ -50,14 +51,15 @@ func (s *ApiServer) Start(ctx context.Context) error {
 
 	server := &http.Server{
 		Addr:    net.JoinHostPort(s.config.ApiServerHost, s.config.ApiServerPort),
-		Handler: mux,
+		Handler: mux, //s.LogMiddleware(mux)
 	}
 
 	go func() {
 		log.Printf("listening on %s\n", server.Addr)
 
-		if err := server.ListenAndServe(); err != nil {
-			fmt.Fprintf(os.Stderr, "error listening and serving: %s", err)
+		if err := server.ListenAndServe(); err != nil &&
+			!errors.Is(err, http.ErrServerClosed) {
+			log.Printf("Server error: %v", err)
 		}
 	}()
 
