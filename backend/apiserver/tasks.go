@@ -153,6 +153,10 @@ func (s *ApiServer) ListTasksHandler(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(ListTasksResponse{Tasks: taskResponses})
 }
 
+type ListUserTasksResponse struct {
+	Tasks []store.Task `json:"tasks"`
+}
+
 func (s *ApiServer) ListUserTasksHandler(w http.ResponseWriter, r *http.Request) {
 	userId := r.Context().Value(userIdKey).(int64)
 
@@ -165,7 +169,7 @@ func (s *ApiServer) ListUserTasksHandler(w http.ResponseWriter, r *http.Request)
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(&ListTasksResponse{Tasks: tasks})
+	json.NewEncoder(w).Encode(&ListUserTasksResponse{Tasks: tasks})
 }
 
 type UpdateTaskRequest struct {
