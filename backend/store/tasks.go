@@ -28,6 +28,11 @@ type Task struct {
 	UpdatedAt        time.Time  `db:"updated_at" json:"updated_at"`
 }
 
+type TaskWithAssigneeAvatar struct {
+	Task
+	AssignedToAvatarKey *string `db:"assigned_to_avatar_key"`
+}
+
 func NewTaskStore(db *sqlx.DB) *TaskStore {
 	return &TaskStore{
 		db: db,
@@ -80,10 +85,15 @@ func (s *TaskStore) CreateTask(ctx context.Context, params CreateTaskParams) (*T
 	return &task, nil
 }
 
-func (s *TaskStore) All(ctx context.Context) ([]Task, error) {
-	const dml = `SELECT * FROM tasks;`
+func (s *TaskStore) All(ctx context.Context) ([]TaskWithAssigneeAvatar, error) {
+	const dml = `
+		SELECT t.*, u.avatar_key AS assigned_to_avatar_key 
+		FROM tasks t
+		LEFT JOIN users u
+		ON t.assigned_to_user_id = u.id;
+	`
 
-	tasks := make([]Task, 0)
+	tasks := make([]TaskWithAssigneeAvatar, 0)
 	if err := s.db.SelectContext(ctx, &tasks, dml); err != nil {
 		return nil, fmt.Errorf("Failed to fetch tasks: %w", err)
 	}
