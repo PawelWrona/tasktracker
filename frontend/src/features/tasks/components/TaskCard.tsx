@@ -63,9 +63,23 @@ export default function TaskCard({ taskData }: TaskCardProps) {
                 `}
                 onClick={() => setIsTaskEditModalOpen(true)}
             >
-                <h3 className="break-words font-semibold text-foreground">
-                    {taskData.title}
-                </h3>
+                <div className="flex justify-between items-center">
+                    <h3 className="break-words font-semibold text-foreground">
+                        {taskData.title}
+                    </h3>
+                    { taskData.assigned_to_avatar_url
+                        ? (
+                            <img 
+                                src={taskData.assigned_to_avatar_url}
+                                alt="User avatar"
+                                className="h-6 w-6 rounded-full object-cover"
+                            />
+                        )
+                        : (
+                            <img src="" alt="" />
+                        ) 
+                    }
+                </div>
 
                 <p className="
                     mt-2 line-clamp-3 break-words

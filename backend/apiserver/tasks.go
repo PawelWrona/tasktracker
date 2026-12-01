@@ -98,8 +98,8 @@ func (s *ApiServer) CreateTaskHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 type TaskResponse struct {
-	Task                store.Task //tag not added so struct will be flattened in json
-	AssignedToAvatarUrl *string    `json:"assigned_to_avatar_url"`
+	store.Task
+	AssignedToAvatarUrl *string `json:"assigned_to_avatar_url"`
 }
 
 type ListTasksResponse struct {
@@ -148,9 +148,7 @@ func (s *ApiServer) ListTasksHandler(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(ListTasksResponse{Tasks: taskResponses})
+	WriteJSON(w, http.StatusOK, ListTasksResponse{Tasks: taskResponses})
 }
 
 type ListUserTasksResponse struct {
@@ -167,9 +165,7 @@ func (s *ApiServer) ListUserTasksHandler(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(&ListUserTasksResponse{Tasks: tasks})
+	WriteJSON(w, http.StatusOK, &ListUserTasksResponse{Tasks: tasks})
 }
 
 type UpdateTaskRequest struct {
