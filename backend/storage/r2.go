@@ -14,8 +14,9 @@ import (
 )
 
 type R2Storage struct {
-	client *s3.Client
-	bucket string
+	client        *s3.Client
+	presignClient *s3.PresignClient
+	bucket        string
 }
 
 func NewR2Storage(
@@ -37,9 +38,12 @@ func NewR2Storage(
 		o.BaseEndpoint = aws.String(endpointUrl)
 	})
 
+	presignClient := s3.NewPresignClient(client)
+
 	return &R2Storage{
-		client: client,
-		bucket: bucketName,
+		client:        client,
+		presignClient: presignClient,
+		bucket:        bucketName,
 	}, nil
 }
 
@@ -55,14 +59,16 @@ func (s *R2Storage) Upload(ctx context.Context, key string, data []byte) error {
 }
 
 func (s *R2Storage) GetSignedUrl(ctx context.Context, key string) (string, error) {
-	svc := s3.NewPresignClient(s.client)
-
-	req, err := svc.PresignGetObject(ctx, &s3.GetObjectInput{
-		Bucket: aws.String(s.bucket),
-		Key:    aws.String(key),
-	}, func(o *s3.PresignOptions) {
-		o.Expires = 20 * time.Minute
-	})
+	req, err := s.presignClient.PresignGetObject(
+		ctx,
+		&s3.GetObjectInput{
+			Bucket: aws.String(s.bucket),
+			Key:    aws.String(key),
+		},
+		func(o *s3.PresignOptions) {
+			o.Expires = 20 * time.Minute
+		},
+	)
 	if err != nil {
 		log.Printf("Couldn't get a presigned request for bucket %v with key %v: %v\n", s.bucket, key, err)
 		return "", fmt.Errorf("Failed to generate avatar url: %w", err)

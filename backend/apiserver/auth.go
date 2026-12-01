@@ -145,9 +145,7 @@ func (s *ApiServer) SignInHandler(w http.ResponseWriter, r *http.Request) {
 		Expires:  refreshTokenExpiresAt,
 	})
 
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(&SignInResponse{AccessToken: accessToken})
+	WriteJSON(w, http.StatusOK, &SignInResponse{AccessToken: accessToken})
 }
 
 func (s *ApiServer) SignOutHandler(w http.ResponseWriter, r *http.Request) {
@@ -253,7 +251,5 @@ func (s *ApiServer) TokenRefreshHandler(w http.ResponseWriter, r *http.Request) 
 		Expires:  oldRefreshTokenClaims.ExpiresAt.Time,
 	})
 
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(&TokenRefreshResposne{AccessToken: newAccessToken})
+	WriteJSON(w, http.StatusOK, &TokenRefreshResposne{AccessToken: newAccessToken})
 }

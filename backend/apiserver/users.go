@@ -37,9 +37,7 @@ func (s *ApiServer) ListUsersHandler(w http.ResponseWriter, r *http.Request) {
 		usersResponse = append(usersResponse, ListUsersUser{Id: u.Id, Name: name, Email: u.Email})
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(ListUsersResponse{Users: usersResponse})
+	WriteJSON(w, http.StatusOK, ListUsersResponse{Users: usersResponse})
 }
 
 type GetCurrentUserResponse struct {
@@ -76,9 +74,7 @@ func (s *ApiServer) GetCurrentUserHandler(w http.ResponseWriter, r *http.Request
 		avatarUrl = &url
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(GetCurrentUserResponse{
+	WriteJSON(w, http.StatusOK, GetCurrentUserResponse{
 		Id:        user.Id,
 		Name:      name,
 		Email:     user.Email,
