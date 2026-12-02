@@ -3,6 +3,7 @@ import { useCurrentUser } from "../hooks/useCurrentUser"
 import { UserRound, Upload } from "lucide-react"
 import { changeAvatar } from "../api/users"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import UserAvatar from "../../../shared/components/UserAvatar"
 
 export function ChangeAvatarPanel() {
     const [selectedFile, setSelectedFile] = useState<File | null>(null)
@@ -86,28 +87,10 @@ export function ChangeAvatarPanel() {
 
     return (
         <div className="flex flex-wrap items-center gap-5">
-            <div
-                className="
-                    flex h-20 w-20 shrink-0
-                    items-center justify-center
-                    overflow-hidden rounded-full
-                    bg-primary/15
-                "
-            >
-                {displayedAvatar ? (
-                    <img
-                        src={displayedAvatar}
-                        alt="Profile avatar"
-                        className="h-full w-full object-cover"
-                    />
-                ) : (
-                    <UserRound
-                        size={36}
-                        className="text-primary"
-                        strokeWidth={1.5}
-                    />
-                )}
-            </div>
+            <UserAvatar 
+                avatarUrl={displayedAvatar}
+                size="lg"
+            />
 
             <div>
                 <h3 className="text-sm font-medium text-foreground">
@@ -136,7 +119,7 @@ export function ChangeAvatarPanel() {
                             className="
                                 rounded-lg bg-primary px-4 py-2
                                 text-sm font-medium text-primary-foreground
-                                disabled:opacity-60
+                                disabled:opacity-60 cursor-pointer
                             "
                         >
                             {changeAvatarMutation.isPending
@@ -152,7 +135,8 @@ export function ChangeAvatarPanel() {
                                 rounded-lg border border-border
                                 px-4 py-2 text-sm
                                 text-text-secondary
-                                disabled:opacity-60
+                                disabled:opacity-60 
+                                cursor-pointer
                             "
                         >
                             Cancel
@@ -167,6 +151,7 @@ export function ChangeAvatarPanel() {
                             rounded-lg border border-border
                             px-4 py-2 text-sm font-medium
                             text-text-secondary
+                            cursor-pointer
                             hover:bg-surface-hover
                         "
                     >

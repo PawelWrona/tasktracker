@@ -39,6 +39,10 @@ export default function TaskDashboard({
                             >
                                 <h2 className="mb-4 shrink-0 text-base font-bold text-text-muted">
                                     {column.title}
+
+                                    <span className="ml-2 text-sm font-normal text-text-subtle">
+                                        ({filteredTasks.length})
+                                    </span>
                                 </h2>
 
                                 <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3">
