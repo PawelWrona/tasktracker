@@ -66,7 +66,7 @@ export default function TaskToolbar({
     const activeFiltersCount = countFilters()
 
     return (
-        <div className="mb-5 flex w-full justify-end gap-3">
+        <div className="my-5 flex w-full justify-end gap-3">
             <div className="relative" ref={filterMenuRef}>
                 <button
                     type="button"

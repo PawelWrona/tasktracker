@@ -1,11 +1,12 @@
 
-import { UserRound, Settings, LogOut } from "lucide-react"
+import { Settings, LogOut } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { useNavigate } from "react-router"
 import { logout } from "../../features/auth/api/auth"
 import { ApiError } from "../api/api"
 import { useCurrentUser } from "../../features/users/hooks/useCurrentUser"
 import { useQueryClient } from "@tanstack/react-query"
+import UserAvatar from "./UserAvatar"
 
 export default function UserMenu() {
     const [isUserMenuOpen, setIsUserMenuOpen] = useState(false)
@@ -87,23 +88,18 @@ export default function UserMenu() {
                 className="
                     flex h-10 w-10 cursor-pointer
                     items-center justify-center
-                    overflow-hidden rounded-full
-                    bg-surface-muted text-text-muted
-                    hover:bg-surface-hover
+                    rounded-full
+                    hover:opacity-80
                     focus-visible:outline-none
                     focus-visible:ring-2
                     focus-visible:ring-primary/40
                 "
             >
-                {user?.avatar_url ? (
-                    <img
-                        src={user.avatar_url}
-                        alt="User avatar"
-                        className="h-9 w-9 rounded-full object-cover"
-                    />
-                ) : (
-                    <UserRound size={20} />
-                )}
+                <UserAvatar
+                    avatarUrl={user?.avatar_url}
+                    name={user?.name}
+                    size="md"
+                />
             </button>
 
             {isUserMenuOpen && (

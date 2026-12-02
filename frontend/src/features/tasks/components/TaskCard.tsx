@@ -3,6 +3,7 @@ import type { Task } from "../api/tasks"
 import { ChevronUp, ChevronDown, Minus } from "lucide-react"
 import TaskEditModal from "./TaskEditModal"
 import { useState } from "react"
+import UserAvatar from "../../../shared/components/UserAvatar"
 
 type TaskCardProps = {
     taskData: Task
@@ -67,18 +68,12 @@ export default function TaskCard({ taskData }: TaskCardProps) {
                     <h3 className="break-words font-semibold text-foreground">
                         {taskData.title}
                     </h3>
-                    { taskData.assigned_to_avatar_url
-                        ? (
-                            <img 
-                                src={taskData.assigned_to_avatar_url}
-                                alt="User avatar"
-                                className="h-6 w-6 rounded-full object-cover"
-                            />
-                        )
-                        : (
-                            <img src="" alt="" />
-                        ) 
-                    }
+                    <div className="pl-2">
+                        <UserAvatar 
+                            avatarUrl={taskData.assigned_to_avatar_url}
+                            size="sm"
+                        />
+                    </div>
                 </div>
 
                 <p className="
