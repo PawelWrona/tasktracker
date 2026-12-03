@@ -97,8 +97,13 @@ func (s *ApiServer) CreateTaskHandler(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusCreated)
 }
 
+type TaskResponse struct {
+	store.Task
+	AssignedToAvatarUrl *string `json:"assigned_to_avatar_url"`
+}
+
 type ListTasksResponse struct {
-	Tasks []store.Task `json:"tasks"`
+	Tasks []TaskResponse `json:"tasks"`
 }
 
 func (s *ApiServer) ListTasksHandler(w http.ResponseWriter, r *http.Request) {
@@ -109,9 +114,45 @@ func (s *ApiServer) ListTasksHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(&ListTasksResponse{Tasks: tasks})
+	avatarUrls := make(map[string]string)
+	for _, v := range tasks {
+		if v.AssignedToAvatarKey != nil && *v.AssignedToAvatarKey != "" {
+			_, ok := avatarUrls[*v.AssignedToAvatarKey]
+			if !ok {
+				avatarUrl, err := s.r2Storage.GetSignedUrl(r.Context(), *v.AssignedToAvatarKey)
+				if err != nil {
+					log.Printf("failed to create signed url for key %s: %v", *v.AssignedToAvatarKey, err)
+					WriteError(w, http.StatusInternalServerError, "Internal server error")
+					return
+				}
+
+				avatarUrls[*v.AssignedToAvatarKey] = avatarUrl
+			}
+		}
+	}
+
+	taskResponses := make([]TaskResponse, 0, len(tasks))
+	for _, v := range tasks {
+		var avatarUrl *string
+
+		if v.AssignedToAvatarKey != nil {
+			url, exists := avatarUrls[*v.AssignedToAvatarKey]
+			if exists {
+				avatarUrl = &url
+			}
+		}
+
+		taskResponses = append(taskResponses, TaskResponse{
+			Task:                v.Task,
+			AssignedToAvatarUrl: avatarUrl,
+		})
+	}
+
+	WriteJSON(w, http.StatusOK, ListTasksResponse{Tasks: taskResponses})
+}
+
+type ListUserTasksResponse struct {
+	Tasks []store.Task `json:"tasks"`
 }
 
 func (s *ApiServer) ListUserTasksHandler(w http.ResponseWriter, r *http.Request) {
@@ -124,9 +165,7 @@ func (s *ApiServer) ListUserTasksHandler(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(&ListTasksResponse{Tasks: tasks})
+	WriteJSON(w, http.StatusOK, &ListUserTasksResponse{Tasks: tasks})
 }
 
 type UpdateTaskRequest struct {

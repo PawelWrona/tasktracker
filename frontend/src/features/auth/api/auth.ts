@@ -148,12 +148,14 @@ export async function refreshAccessToken(): Promise<void> {
         credentials: "include"
     })
 
-    if(!response.ok){
-        tokenStore.clear()
+    if (!response.ok) {
+        if (response.status === 401) {
+            tokenStore.clear()
+        }
 
         let errData: unknown
 
-        try{
+        try {
             errData = await response.json()
         } catch {
             throw new ApiError(
@@ -162,7 +164,7 @@ export async function refreshAccessToken(): Promise<void> {
             )
         }
 
-        if(!isErrorResponse(errData)){
+        if (!isErrorResponse(errData)) {
             throw new ApiError(
                 response.status,
                 "Unexpected error occurred"
@@ -202,6 +204,8 @@ export async function refreshAccessToken(): Promise<void> {
 
 export async function authenticatedFetch(url: string, options: RequestInit = {}): Promise<Response> {
     async function makeRequest(): Promise<Response> {
+        options.signal?.throwIfAborted()
+
         const token = tokenStore.get()
         const headers = new Headers(options.headers)
 
@@ -219,7 +223,10 @@ export async function authenticatedFetch(url: string, options: RequestInit = {})
     let response = await makeRequest()
 
     if (response.status === 401) {
+        options.signal?.throwIfAborted()
         await refreshAccessToken()
+
+        options.signal?.throwIfAborted()
         response = await makeRequest()
     }
 
