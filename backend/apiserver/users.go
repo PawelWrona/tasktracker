@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"strings"
 	"tasktracker/avatar"
+	"tasktracker/store"
 	"time"
 	"unicode/utf8"
 )
@@ -41,10 +42,11 @@ func (s *ApiServer) ListUsersHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 type GetCurrentUserResponse struct {
-	Id        int64   `json:"id"`
-	Name      string  `json:"name"`
-	Email     string  `json:"email"`
-	AvatarUrl *string `json:"avatar_url"`
+	Id        int64          `json:"id"`
+	Name      string         `json:"name"`
+	Email     string         `json:"email"`
+	Role      store.UserRole `json:"role"`
+	AvatarUrl *string        `json:"avatar_url"`
 }
 
 func (s *ApiServer) GetCurrentUserHandler(w http.ResponseWriter, r *http.Request) {
@@ -78,6 +80,7 @@ func (s *ApiServer) GetCurrentUserHandler(w http.ResponseWriter, r *http.Request
 		Id:        user.Id,
 		Name:      name,
 		Email:     user.Email,
+		Role:      user.Role,
 		AvatarUrl: avatarUrl,
 	})
 }

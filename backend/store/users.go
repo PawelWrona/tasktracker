@@ -19,6 +19,7 @@ type User struct {
 	Id             int64     `db:"id" json:"id"`
 	Email          string    `db:"email" json:"email"`
 	HashedPassword string    `db:"password_hash" json:"-"`
+	Role           UserRole  `db:"role" json:"role"`
 	CreatedAt      time.Time `db:"created_at" json:"created_at"`
 	UpdatedAt      time.Time `db:"updated_at" json:"updated_at"`
 	AvatarKey      *string   `db:"avatar_key" json:"avatar_key"`
@@ -151,4 +152,15 @@ func (s *UserStore) ChangePasswordAndRevokeSessions(ctx context.Context, userId 
 
 func (u *User) ComparePassword(password string) error {
 	return bcrypt.CompareHashAndPassword([]byte(u.HashedPassword), []byte(password))
+}
+
+func (s *UserStore) RoleByUserId(ctx context.Context, userId int64) (UserRole, error) {
+	const dml = `SELECT role FROM users WHERE id = $1;`
+
+	var role UserRole
+	if err := s.db.GetContext(ctx, &role, dml, userId); err != nil {
+		return "", fmt.Errorf("failed to fetch user role: %w", err)
+	}
+
+	return role, nil
 }
