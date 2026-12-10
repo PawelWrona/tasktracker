@@ -3,6 +3,7 @@ import { useState } from "react"
 import type { Task } from "../api/tasks"
 import { ChevronDown, ChevronUp } from "lucide-react"
 import TaskEditModal from "./TaskEditModal"
+import { TASK_COLUMNS, type TaskStatus } from "../constants/taskConstants"
 
 type TaskDashboardProps = {
     tasks: Task[]
@@ -13,19 +14,19 @@ export default function MyTaskDashboard({
     tasks,
     fetchingError
 }: TaskDashboardProps) {
-    const columns = [
-        { title: "TO DO", status: "todo" },
-        { title: "IN PROGRESS", status: "in_progress" },
-        { title: "DONE", status: "done" }
-    ] as const
-
-    const [openTabels, setOpenTables] = useState({
-        todo: true,
-        in_progress: true,
-        done: true,
-    })
+    const [openedTables, setOpenedTables] = useState<TaskStatus[]>(() => (
+        TASK_COLUMNS.map(col => col.status)
+    ))
 
     const [editingTask, setEditingTask] = useState<Task | null>(null)
+
+    function handleOpenTable(status: TaskStatus) {
+        setOpenedTables(prev => (
+            prev.includes(status)
+                ? prev.filter(s => s !== status)
+                : [...prev, status]
+        ))
+    }
 
     return (
         <>
@@ -36,10 +37,12 @@ export default function MyTaskDashboard({
                     </p>
                 )}
 
-                {columns.map(column => {
+                {TASK_COLUMNS.map(column => {
                     const filteredTasks = tasks.filter(
                         task => task.status === column.status
                     )
+
+                    const isOpen = openedTables.includes(column.status)
 
                     return (
                         <div
@@ -56,16 +59,13 @@ export default function MyTaskDashboard({
 
                                 <button
                                     type="button"
-                                    onClick={() => setOpenTables(prev => ({
-                                        ...prev,
-                                        [column.status]: !prev[column.status]
-                                    }))}
+                                    onClick={() => handleOpenTable(column.status)}
                                     aria-label={
-                                        openTabels[column.status]
+                                        isOpen
                                             ? "Collapse section"
                                             : "Expand section"
                                     }
-                                    aria-expanded={openTabels[column.status]}
+                                    aria-expanded={isOpen}
                                     className="
                                         mr-5 flex h-9 w-9 shrink-0
                                         cursor-pointer items-center justify-center
@@ -75,14 +75,14 @@ export default function MyTaskDashboard({
                                         hover:text-foreground
                                     "
                                 >
-                                    {openTabels[column.status]
+                                    {isOpen
                                         ? <ChevronUp size={20} />
                                         : <ChevronDown size={20} />
                                     }
                                 </button>
                             </div>
 
-                            {openTabels[column.status] && (
+                            {isOpen && (
                                 <div className="w-full overflow-x-auto">
                                     <table className="w-full min-w-[650px] table-fixed text-left text-sm">
                                         <colgroup>

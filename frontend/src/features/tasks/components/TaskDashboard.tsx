@@ -1,4 +1,5 @@
 import type { Task } from "../api/tasks"
+import { TASK_COLUMNS } from "../constants/taskConstants"
 import TaskCard from "./TaskCard"
 import { ClipboardList } from "lucide-react"
 
@@ -11,12 +12,6 @@ export default function TaskDashboard({
     tasks,
     fetchingError
 }: TaskDashboardProps) {
-    const columns = [
-        { title: "TO DO", status: "todo" },
-        { title: "IN PROGRESS", status: "in_progress" },
-        { title: "DONE", status: "done" }
-    ] as const
-
     return (
         <div className="flex h-full min-h-0 min-w-0 flex-col pb-3">
             {fetchingError && (
@@ -26,8 +21,8 @@ export default function TaskDashboard({
             )}
 
             <div className="min-h-0 w-full flex-1 overflow-x-auto overflow-y-hidden pb-4">
-                <div className="grid h-full min-h-0 min-w-[900px] grid-cols-3 gap-5">
-                    {columns.map(column => {
+                <div className="grid h-full min-h-0 min-w-[1000px] grid-cols-4 gap-5">
+                    {TASK_COLUMNS.map(column => {
                         const filteredTasks = tasks.filter(
                             t => t.status === column.status
                         )
