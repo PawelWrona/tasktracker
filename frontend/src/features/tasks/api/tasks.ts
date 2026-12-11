@@ -1,5 +1,6 @@
 import { ApiError, isErrorResponse } from "../../../shared/api/api"
 import { authenticatedFetch } from "../../auth/api/auth"
+import type { TaskStatus } from "../constants/taskConstants"
 
 
 export const allowedTaskStatuses = ["todo", "in_progress", "done"]
@@ -11,8 +12,8 @@ export type Task = {
     assigned_to_user_id: number | null,
     title: string,
     description: string,
-    status: "todo" | "in_progress" | "done",
-    priority: "low" | "medium" | "high",
+    status: TaskStatus,
+    priority: TaskPriority,
     due_date: string | null,
     created_at: string,
     updated_at: string,
@@ -34,7 +35,7 @@ function isTask(value: unknown): value is Task {
         (obj.assigned_to_user_id === null || typeof obj.assigned_to_user_id === "number") &&
         typeof obj.title === "string" &&
         typeof obj.description === "string" &&
-        (obj.status === "todo" || obj.status === "in_progress" || obj.status === "done") &&
+        (obj.status === "todo" || obj.status === "in_progress" || obj.status === "done" || obj.status === "in_review") &&
         (obj.priority === "low" || obj.priority === "medium" || obj.priority === "high") &&
         (obj.due_date === null || typeof obj.due_date === "string") &&
         typeof obj.created_at === "string" &&
