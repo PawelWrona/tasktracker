@@ -10,7 +10,7 @@ export default function MainLayout() {
         <div className="flex h-dvh overflow-hidden">
             <aside
                 className={`
-                    shrink-0 border-r border-gray-200
+                    shrink-0 border-r border-border
                     ${isSideBarCollapsed ? "w-18" : "w-48 xl:w-64"}
                 `}
             >
