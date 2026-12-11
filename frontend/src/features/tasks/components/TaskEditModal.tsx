@@ -4,10 +4,11 @@ import { useUsers } from "../../users/hooks/useUsers";
 import { useEffect, useRef } from "react";
 import { useForm, type SubmitHandler } from "react-hook-form";
 import { type TaskFormValues } from "../types/taskForm";
-import { allowedTaskPriorities, allowedTaskStatuses, updateTask, type Task } from "../api/tasks";
+import { updateTask, type Task } from "../api/tasks";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "../../../shared/api/api";
 import { useNavigate } from "react-router";
+import {TASK_PRIORITIES, TASK_PRIORITIES_DETAILED, TASK_STATUSES, TASK_STATUSES_DETAILED } from "../constants/taskConstants";
 
 type TaskEditModalProps = {
     taskData: Task,
@@ -264,12 +265,12 @@ export default function TaskEditModal({ taskData, onClose, tasksQueryKey }: Task
                                     className={`${inputClass} ${errors.status ? errorInputClass : normalInputClass}`}
                                     { ...register("status", { 
                                         required: true,
-                                        validate: value => (allowedTaskStatuses.includes(value))
+                                        validate: value => (TASK_STATUSES.includes(value))
                                     }) }
                                 >
-                                    <option value="todo">To do</option>
-                                    <option value="in_progress">In progress</option>
-                                    <option value="done">Done</option>
+                                    {TASK_STATUSES_DETAILED.map(col => (
+                                        <option value={col.status} key={col.status}>{col.label}</option>
+                                    ))}
                                 </select>
                             </div>
 
@@ -281,12 +282,12 @@ export default function TaskEditModal({ taskData, onClose, tasksQueryKey }: Task
                                     className={`${inputClass} ${errors.priority ? errorInputClass : normalInputClass}`}
                                     { ...register("priority", { 
                                         required: true,
-                                        validate: value => (allowedTaskPriorities.includes(value))
+                                        validate: value => (TASK_PRIORITIES.includes(value))
                                     }) }
                                 >
-                                    <option value="low">Low</option>
-                                    <option value="medium">Medium</option>
-                                    <option value="high">High</option>
+                                    {TASK_PRIORITIES_DETAILED.map(col => (
+                                        <option value={col.status} key={col.status}>{col.label}</option>
+                                    ))}
                                 </select>
                             </div>
                         </div>

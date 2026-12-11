@@ -3,7 +3,7 @@ import { useState } from "react"
 import type { Task } from "../api/tasks"
 import { ChevronDown, ChevronUp } from "lucide-react"
 import TaskEditModal from "./TaskEditModal"
-import { TASK_COLUMNS, type TaskStatus } from "../constants/taskConstants"
+import { TASK_STATUSES_DETAILED, type TaskStatus } from "../constants/taskConstants"
 
 type TaskDashboardProps = {
     tasks: Task[]
@@ -15,7 +15,7 @@ export default function MyTaskDashboard({
     fetchingError
 }: TaskDashboardProps) {
     const [openedTables, setOpenedTables] = useState<TaskStatus[]>(() => (
-        TASK_COLUMNS.map(col => col.status)
+        TASK_STATUSES_DETAILED.map(col => col.status)
     ))
 
     const [editingTask, setEditingTask] = useState<Task | null>(null)
@@ -37,7 +37,7 @@ export default function MyTaskDashboard({
                     </p>
                 )}
 
-                {TASK_COLUMNS.map(column => {
+                {TASK_STATUSES_DETAILED.map(column => {
                     const filteredTasks = tasks.filter(
                         task => task.status === column.status
                     )
