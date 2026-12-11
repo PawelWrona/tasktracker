@@ -20,8 +20,8 @@ export default function TaskDashboard({
                 </p>
             )}
 
-            <div className="min-h-0 w-full flex-1 overflow-x-auto overflow-y-hidden pb-4">
-                <div className="grid h-full min-h-0 min-w-[1000px] grid-cols-4 gap-5">
+            <div className="task-scrollbar min-h-0 min-w-0 w-full flex-1 overflow-x-auto px-3">
+                <div className="mx-auto grid h-full w-max grid-flow-col auto-cols-[320px] gap-4 pb-4">
                     {TASK_COLUMNS.map(column => {
                         const filteredTasks = tasks.filter(
                             t => t.status === column.status
@@ -30,7 +30,7 @@ export default function TaskDashboard({
                         return (
                             <div
                                 key={column.status}
-                                className="flex min-h-0 min-w-0 flex-col rounded-xl bg-surface-muted p-4"
+                                className="flex h-full min-h-0 min-w-0 flex-col rounded-xl bg-surface-muted p-4"
                             >
                                 <h2 className="mb-4 shrink-0 text-base font-bold text-text-muted">
                                     {column.title}
@@ -40,7 +40,7 @@ export default function TaskDashboard({
                                     </span>
                                 </h2>
 
-                                <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3">
+                                <div className="task-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto p-1">
                                     {filteredTasks.length > 0
                                         ? filteredTasks.map(t => (
                                             <TaskCard
