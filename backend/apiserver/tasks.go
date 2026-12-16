@@ -29,17 +29,11 @@ func (r *CreateTaskRequest) Validate() map[string]string {
 		problems["title"] = "Title is required"
 	}
 
-	if r.Status != "" &&
-		r.Status != "todo" &&
-		r.Status != "in_progress" &&
-		r.Status != "done" {
+	if r.Status != "" && !store.IsValidTaskStatus(r.Status) {
 		problems["status"] = "Incorrect status"
 	}
 
-	if r.Priority != "" &&
-		r.Priority != "low" &&
-		r.Priority != "medium" &&
-		r.Priority != "high" {
+	if r.Priority != "" && !store.IsValidTaskPriority(r.Priority) {
 		problems["priority"] = "Incorrect priority"
 	}
 
@@ -48,11 +42,11 @@ func (r *CreateTaskRequest) Validate() map[string]string {
 
 func (r *CreateTaskRequest) SetDefaults() {
 	if r.Status == "" {
-		r.Status = "todo"
+		r.Status = store.TaskStatusTodo
 	}
 
 	if r.Priority == "" {
-		r.Priority = "medium"
+		r.Priority = store.TaskPriorityMedium
 	}
 }
 
@@ -193,24 +187,16 @@ func (r *UpdateTaskRequest) Validate() map[string]string {
 	if r.Status.Set {
 		if r.Status.Value == nil {
 			problems["status"] = "Status cannot be null"
-		} else {
-			switch *r.Status.Value {
-			case "todo", "in_progress", "done":
-			default:
-				problems["status"] = "Incorrect status"
-			}
+		} else if !store.IsValidTaskStatus(*r.Status.Value) {
+			problems["status"] = "Incorrect status"
 		}
 	}
 
 	if r.Priority.Set {
 		if r.Priority.Value == nil {
 			problems["priority"] = "Priority cannot be null"
-		} else {
-			switch *r.Priority.Value {
-			case "low", "medium", "high":
-			default:
-				problems["priority"] = "Incorrect priority"
-			}
+		} else if !store.IsValidTaskPriority(*r.Priority.Value) {
+			problems["priority"] = "Incorrect priority"
 		}
 	}
 
