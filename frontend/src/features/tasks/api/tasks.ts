@@ -1,10 +1,6 @@
 import { ApiError, isErrorResponse } from "../../../shared/api/api"
 import { authenticatedFetch } from "../../auth/api/auth"
-import type { TaskStatus } from "../constants/taskConstants"
-
-
-export const allowedTaskStatuses = ["todo", "in_progress", "done"]
-export const allowedTaskPriorities = ["low", "medium", "high"]
+import type { TaskStatus, TaskPriority } from "../constants/taskConstants"
 
 export type Task = {
     id: number,
@@ -155,8 +151,8 @@ type CreateTaskRequest = {
     assigned_to_user_id?: number | null;
     title: string;
     description?: string;
-    status?: "todo" | "in_progress" | "done";
-    priority?: "low" | "medium" | "high";
+    status?: TaskStatus;
+    priority?: TaskPriority;
     due_date?: string | null;
 }
 
@@ -206,8 +202,8 @@ type UpdateTaskRequest = {
     assigned_to_user_id?: number | null;
     title?: string;
     description?: string;
-    status?: "todo" | "in_progress" | "done";
-    priority?: "low" | "medium" | "high";
+    status?: TaskStatus;
+    priority?: TaskPriority;
     due_date?: string | null;
 }
 

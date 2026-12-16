@@ -1,5 +1,5 @@
 import type { Task } from "../api/tasks"
-import { TASK_COLUMNS } from "../constants/taskConstants"
+import { TASK_STATUSES_DETAILED } from "../constants/taskConstants"
 import TaskCard from "./TaskCard"
 import { ClipboardList } from "lucide-react"
 
@@ -22,7 +22,7 @@ export default function TaskDashboard({
 
             <div className="task-scrollbar min-h-0 min-w-0 w-full flex-1 overflow-x-auto px-3">
                 <div className="mx-auto grid h-full w-max grid-flow-col auto-cols-[320px] gap-4 pb-4">
-                    {TASK_COLUMNS.map(column => {
+                    {TASK_STATUSES_DETAILED.map(column => {
                         const filteredTasks = tasks.filter(
                             t => t.status === column.status
                         )
