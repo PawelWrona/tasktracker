@@ -183,3 +183,14 @@ func (s *TaskStore) UpdateTask(ctx context.Context, taskId int64, params UpdateT
 
 	return &task, nil
 }
+
+func (s *TaskStore) DeleteTaskById(ctx context.Context, id int64) error {
+	const dml = `DELETE FROM tasks WHERE id = $1;`
+
+	_, err := s.db.ExecContext(ctx, dml, id)
+	if err != nil {
+		return fmt.Errorf("Failed to delete task %d: %w", id, err)
+	}
+
+	return nil
+}
