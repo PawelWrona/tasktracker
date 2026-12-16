@@ -85,6 +85,17 @@ func (s *TaskStore) CreateTask(ctx context.Context, params CreateTaskParams) (*T
 	return &task, nil
 }
 
+func (s *TaskStore) ById(ctx context.Context, id int64) error {
+	const dml = `SELECT * FROM tasks WHERE id = %1;`
+
+	var task Task
+	if err := s.db.GetContext(ctx, &task, dml, id); err != nil {
+		return fmt.Errorf("Failed to fetch task by id %d: %w", id, err)
+	}
+
+	return nil
+}
+
 func (s *TaskStore) All(ctx context.Context) ([]TaskWithAssigneeAvatar, error) {
 	const dml = `
 		SELECT t.*, u.avatar_key AS assigned_to_avatar_key 
