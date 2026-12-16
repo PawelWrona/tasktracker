@@ -85,15 +85,19 @@ func (s *TaskStore) CreateTask(ctx context.Context, params CreateTaskParams) (*T
 	return &task, nil
 }
 
-func (s *TaskStore) ById(ctx context.Context, id int64) error {
-	const dml = `SELECT * FROM tasks WHERE id = %1;`
+func (s *TaskStore) ById(ctx context.Context, id int64) (*Task, error) {
+	const dml = `SELECT * FROM tasks WHERE id = $1;`
 
 	var task Task
 	if err := s.db.GetContext(ctx, &task, dml, id); err != nil {
-		return fmt.Errorf("Failed to fetch task by id %d: %w", id, err)
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, ErrTaskNotFound
+		}
+
+		return nil, fmt.Errorf("Failed to fetch task by id %d: %w", id, err)
 	}
 
-	return nil
+	return &task, nil
 }
 
 func (s *TaskStore) All(ctx context.Context) ([]TaskWithAssigneeAvatar, error) {
@@ -198,9 +202,18 @@ func (s *TaskStore) UpdateTask(ctx context.Context, taskId int64, params UpdateT
 func (s *TaskStore) DeleteTaskById(ctx context.Context, id int64) error {
 	const dml = `DELETE FROM tasks WHERE id = $1;`
 
-	_, err := s.db.ExecContext(ctx, dml, id)
+	result, err := s.db.ExecContext(ctx, dml, id)
 	if err != nil {
 		return fmt.Errorf("Failed to delete task %d: %w", id, err)
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("Failed to check affected rows: %w", err)
+	}
+
+	if rowsAffected == 0 {
+		return ErrTaskNotFound
 	}
 
 	return nil
