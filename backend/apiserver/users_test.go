@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"tasktracker/store"
+	"tasktracker/testutil"
 	"testing"
 
 	"github.com/google/uuid"
@@ -14,7 +15,7 @@ import (
 
 func TestGetCurrentUser_ReturnsRole(t *testing.T) {
 	t.Run("returns user role", func(t *testing.T) {
-		db := setupTestDB(t)
+		db := testutil.SetupTestDB(t)
 
 		dml_create_user := `INSERT INTO users (email, password_hash) VALUES($1, $2) RETURNING id;`
 		email := fmt.Sprintf("test-default-role-%s@example.com", uuid.NewString())
@@ -70,7 +71,7 @@ func TestGetCurrentUser_ReturnsRole(t *testing.T) {
 	})
 
 	t.Run("returns admin role", func(t *testing.T) {
-		db := setupTestDB(t)
+		db := testutil.SetupTestDB(t)
 
 		dml_create_user := `INSERT INTO users (email, password_hash) VALUES($1, $2) RETURNING id;`
 		email := fmt.Sprintf("test-default-role-%s@example.com", uuid.NewString())

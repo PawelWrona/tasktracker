@@ -7,49 +7,16 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
-	"os"
 	"tasktracker/store"
+	"tasktracker/testutil"
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/jmoiron/sqlx"
 	_ "github.com/lib/pq"
 )
 
-func setupTestDB(t *testing.T) *sqlx.DB {
-	t.Helper()
-
-	dbURL := os.Getenv("TEST_DB_URL")
-	if dbURL == "" {
-		t.Fatal("TEST_DB_URL is not set")
-	}
-
-	u, err := url.Parse(dbURL)
-	if err != nil {
-		t.Fatal("incorrect database URL")
-	}
-
-	if u.Path != "/tasktracker_testdb" {
-		t.Fatal("test must use tasktracker_testdb")
-	}
-
-	db, err := sqlx.Connect("postgres", dbURL)
-	if err != nil {
-		t.Fatalf("failed to connect to test database: %v", err)
-	}
-
-	t.Cleanup(func() {
-		if err := db.Close(); err != nil {
-			t.Errorf("failed to close test database: %v", err)
-		}
-	})
-
-	return db
-}
-
 func TestSignup_DefaultRole(t *testing.T) {
-	db := setupTestDB(t)
+	db := testutil.SetupTestDB(t)
 
 	testStore := store.Store{
 		Users: store.NewUserStore(db),
@@ -100,7 +67,7 @@ func TestSignup_DefaultRole(t *testing.T) {
 }
 
 func TestSignup_CannotAssignAdminRole(t *testing.T) {
-	db := setupTestDB(t)
+	db := testutil.SetupTestDB(t)
 
 	testStore := store.Store{
 		Users: store.NewUserStore(db),
