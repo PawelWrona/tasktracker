@@ -268,7 +268,7 @@ func (s *ApiServer) DeleteTaskHandler(w http.ResponseWriter, r *http.Request) {
 
 	taskIdStr := r.PathValue("task_id")
 	if taskIdStr == "" {
-		WriteError(w, http.StatusNotFound, "Invalid task id")
+		WriteError(w, http.StatusBadRequest, "Invalid task id")
 		return
 	}
 	taskId, err := strconv.ParseInt(taskIdStr, 10, 64)
