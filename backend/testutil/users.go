@@ -36,7 +36,7 @@ func CreateTestUser(ctx context.Context, t *testing.T, db TestDB) int64 {
 func CreateTestUserWithRole(ctx context.Context, t *testing.T, db *sqlx.DB, role string) int64 {
 	t.Helper()
 
-	const dml = `INSERT INTO users (email, password_hash, role) VALUE($1, $2, $3) RETURNING id;`
+	const dml = `INSERT INTO users (email, password_hash, role) VALUES($1, $2, $3) RETURNING id;`
 	email := fmt.Sprintf("test-default-role-%s@example.com", uuid.NewString())
 	password_hash := "test-password-hash"
 
