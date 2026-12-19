@@ -1,6 +1,6 @@
-import type { ValidationValue } from "react-hook-form"
 import { ApiError, isErrorResponse } from "../../../shared/api/api"
 import { authenticatedFetch } from "../../auth/api/auth"
+import { USER_ROLES, type UserRole } from "../constants/userConstants"
 
 
 export type User = {
@@ -87,6 +87,7 @@ type GetCurrentUserResponse = {
     id: number,
     name: string,
     email: string,
+    role: UserRole,
     avatar_url: string | null, 
 }
 
@@ -97,10 +98,12 @@ function isGetCurrentUserResponse(value: unknown): value is GetCurrentUserRespon
         "id" in value &&
         "name" in value &&
         "email" in value &&
+        "role" in value &&
         "avatar_url" in value &&
         typeof value.id === "number" &&
         typeof value.name === "string" &&
         typeof value.email === "string" &&
+        USER_ROLES.some(role => role === value.role) &&
         (
             value.avatar_url === null ||
             typeof value.avatar_url === "string"
