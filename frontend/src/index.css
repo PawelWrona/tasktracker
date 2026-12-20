@@ -30,6 +30,9 @@
     --app-danger: #ef4444;
     --app-success: #16a34a;
     --app-warning: #d97706;
+
+    --app-scrollbar-thumb: #b8c0cc;
+    --app-scrollbar-thumb-hover: #8793a3;
 }
 
 .dark {
@@ -60,6 +63,9 @@
     --app-danger: #f28f99;
     --app-success: #79cbaa;
     --app-warning: #e7bf78;
+
+    --app-scrollbar-thumb: #52657b;
+    --app-scrollbar-thumb-hover: #8294aa;  
 }
 
 @theme inline {
@@ -88,5 +94,30 @@
 @layer base {
     body {
         @apply bg-background text-foreground;
+    }
+}
+
+@layer utilities {
+    .task-scrollbar::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+    }
+
+    .task-scrollbar::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    .task-scrollbar::-webkit-scrollbar-thumb {
+        background-color: var(--app-scrollbar-thumb);
+        border-radius: 9999px;
+    }
+
+    .task-scrollbar::-webkit-scrollbar-thumb:hover {
+        background-color: var(--app-scrollbar-thumb-hover);
+    }
+
+    .task-scrollbar::-webkit-scrollbar-button {
+        width: 0;
+        height: 0;
     }
 }

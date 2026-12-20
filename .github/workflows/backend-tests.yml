@@ -1,0 +1,59 @@
+name: Backend Tests
+
+on:
+  push:
+  pull_request:
+
+permissions: 
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: admin
+          POSTGRES_PASSWORD: admin
+          POSTGRES_DB: tasktracker_testdb
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U admin -d tasktracker_testdb"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+          
+    env:
+      TEST_DB_URL: postgres://admin:admin@localhost:5432/tasktracker_testdb?sslmode=disable
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - name: Install golang-migrate
+        run: |
+          go install -tags 'postgres' github.com/golang-migrate/migrate/v4/cmd/migrate@v4.20.1
+
+      - name: Run database migrations
+        run: |
+          "$(go env GOPATH)/bin/migrate" \
+            -path ./migrations \
+            -database "$TEST_DB_URL" \
+            up
+      - name: Run Go tests
+        run: go test -v -count=1 ./...
+      
+    

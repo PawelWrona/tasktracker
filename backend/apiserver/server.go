@@ -43,6 +43,7 @@ func (s *ApiServer) Start(ctx context.Context) error {
 	mux.Handle("GET /tasks", s.AuthMiddleware(http.HandlerFunc(s.ListTasksHandler)))
 	mux.Handle("GET /tasks/assigned-to-me", s.AuthMiddleware(http.HandlerFunc(s.ListUserTasksHandler)))
 	mux.Handle("PATCH /tasks/{task_id}", s.AuthMiddleware(http.HandlerFunc(s.UpdateTaskHandler)))
+	mux.Handle("DELETE /tasks/{task_id}", s.AuthMiddleware(http.HandlerFunc(s.DeleteTaskHandler)))
 
 	mux.Handle("GET /users", s.AuthMiddleware(http.HandlerFunc(s.ListUsersHandler)))
 	mux.Handle("GET /users/me", s.AuthMiddleware(http.HandlerFunc(s.GetCurrentUserHandler)))

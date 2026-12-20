@@ -1,13 +1,17 @@
-import { X } from "lucide-react"
+import { X, Trash } from "lucide-react"
 import { createPortal } from "react-dom";
 import { useUsers } from "../../users/hooks/useUsers";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm, type SubmitHandler } from "react-hook-form";
 import { type TaskFormValues } from "../types/taskForm";
-import { allowedTaskPriorities, allowedTaskStatuses, updateTask, type Task } from "../api/tasks";
+import { deleteTask, updateTask, type Task } from "../api/tasks";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "../../../shared/api/api";
 import { useNavigate } from "react-router";
+import {TASK_PRIORITIES, TASK_PRIORITIES_DETAILED, TASK_STATUSES, TASK_STATUSES_DETAILED } from "../constants/taskConstants";
+import { useCurrentUser } from "../../users/hooks/useCurrentUser";
+import ConfirmationModal from "../../../shared/components/ConfirmationModal";
+import { canDeleteTask } from "../permissions/taskPermissions";
 
 type TaskEditModalProps = {
     taskData: Task,
@@ -34,8 +38,19 @@ export default function TaskEditModal({ taskData, onClose, tasksQueryKey }: Task
             await queryClient.invalidateQueries({ queryKey: [tasksQueryKey] })
         }
     })
+    const deleteTaskMutation = useMutation({
+        mutationFn: deleteTask,
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({ queryKey: [tasksQueryKey] })
+        }
+    })
 
     const { data: users = [], isPending, isError } = useUsers()
+
+    const { data: currentUser } = useCurrentUser()
+    const canDelete = canDeleteTask(currentUser, taskData)
+
+    const [isConfirmationOpen, setIsConfirmationOpen] = useState(false)
 
     const modalRef = useRef<HTMLDialogElement>(null)
 
@@ -127,6 +142,40 @@ export default function TaskEditModal({ taskData, onClose, tasksQueryKey }: Task
         }
     }
 
+    async function handleTaskDelete() {
+        if (canDelete) {
+            clearErrors("root")
+
+            try {
+                await deleteTaskMutation.mutateAsync(taskData.id)
+                onClose()
+            } catch(err) {
+                if (err instanceof ApiError) {
+                    if (err.status === 401) {
+                        navigate("/login", { replace: true })
+                        return
+                    }
+
+                     if (err.status === 403) {
+                        setError("root.serverError", {
+                            type: "server",
+                            message: "You don't have permissions to do this action."
+                        })
+
+                        return
+                    }
+                }
+
+                console.error("Failed to delete task:", err)
+
+                setError("root.serverError", {
+                    type: "server",
+                    message: "Something went wrong. Please try again."
+                })
+            }
+        }
+    }
+
     const inputClass = `
         w-full min-w-0 rounded-lg border bg-surface px-3 py-2
         text-sm text-foreground outline-none transition-colors
@@ -144,180 +193,211 @@ export default function TaskEditModal({ taskData, onClose, tasksQueryKey }: Task
     const labelClass = "mb-1.5 block text-sm font-medium text-text-secondary"
 
     return createPortal(
-        <dialog 
-            className="fixed inset-0 m-auto h-screen w-screen max-h-none max-w-none bg-transparent p-4 backdrop:bg-black/50"
-            ref={modalRef}
-            onClose={onClose}
-            aria-labelledby="edit-task-title"
-        >
-            <div 
-                className="flex min-h-full items-center justify-center"
-                onMouseDown={e => {
-                    if (e.target === e.currentTarget) {
-                        onClose()
-                    }
-                }}    
+        <>
+            <dialog 
+                className="fixed inset-0 m-auto h-screen w-screen max-h-none max-w-none bg-transparent p-4 backdrop:bg-black/50"
+                ref={modalRef}
+                onClose={onClose}
+                aria-labelledby="edit-task-title"
             >
-                <div className="w-full max-w-xl rounded-xl bg-surface p-6 shadow-xl">
-                    <div className="mb-5 flex items-center justify-between">
-                        <h2
-                            id="edit-task-title"
-                            className="text-xl font-semibold text-foreground"
-                        >
-                            Edit task
-                        </h2>
+                <div 
+                    className="flex min-h-full items-center justify-center"
+                    onMouseDown={e => {
+                        if (e.target === e.currentTarget) {
+                            onClose()
+                        }
+                    }}    
+                >
+                    <div className="w-full max-w-xl rounded-xl bg-surface p-6 shadow-xl">
+                        <div className="mb-5 flex items-center justify-between">
+                            <h2
+                                id="edit-task-title"
+                                className="text-xl font-semibold text-foreground"
+                            >
+                                Edit task
+                            </h2>
 
-                        <button
-                            type="button"
-                            onClick={onClose}
-                            aria-label="Close modal"
-                            className="cursor-pointer rounded-lg p-2 text-text-muted hover:bg-surface-hover"
-                        >
-                            <X size={20} />
-                        </button>
-                    </div>
-
-                    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-                        {/* title */}
-                        <div>
-                            <label htmlFor="task-title" className={labelClass}>
-                                Title <span className="text-danger">*</span>
-                            </label>
-                            <input 
-                                id="task-title"
-                                type="text" 
-                                aria-required="true"
-                                aria-invalid={!!errors.title}
-                                className={`${inputClass} ${
-                                    errors.title ? errorInputClass : normalInputClass
-                                }`}
-                                { ...register("title", {
-                                    required: true,
-                                    validate: value => value.trim().length > 0,
-                                    maxLength: 255
-                                }) }
-                            />
-                        </div>
-
-                        {/* description */}
-                        <div>
-                            <label htmlFor="task-description" className={labelClass}>Description</label>
-                            <textarea 
-                                id="task-description"
-                                rows={10}
-                                className={`${inputClass} ${errors.description ? errorInputClass : normalInputClass} resize-y`}
-                                { ...register("description") }
-                            />
-                        </div>
-
-                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                            {/* assigned to */}
-                            <div>
-                                <label htmlFor="task-assignee" className={labelClass}>Assigned to</label>
-                                <select 
-                                    id="task-assignee"
-                                    disabled={isPending || isError}
-                                    aria-invalid={!!errors.assignedToUserId}
-                                    className={`
-                                        ${inputClass}
-                                        ${errors.assignedToUserId
-                                            ? errorInputClass
-                                            : normalInputClass}
-                                        disabled:bg-surface-muted
-                                    `}
-                                    { ...register("assignedToUserId", {
-                                        setValueAs: value => (value === "" || value === null ? null : Number(value))
-                                    }) }
-                                >
-                                    <option value="">
-                                        {isPending ? "Loading users..." : "Unassigned"}
-                                    </option>
-
-                                    {!isPending && !isError && users.map(user => (
-                                        <option key={user.id} value={user.id}>
-                                            {user.name}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
-
-                            {/* Due date */}
-                            <div>
-                                <label htmlFor="task-due-date" className={labelClass}>Due date</label>
-                                <input
-                                    id="task-due-date"
-                                    type="date"
-                                    className={`
-                                        ${inputClass} 
-                                        ${errors.dueDate ? errorInputClass : normalInputClass}
-                                        ${isOverdue ? "shadow-[0_0_12px_2px] shadow-danger/20" : ""}
-                                    `}
-                                    { ...register("dueDate") }
-                                />
-                            </div>
-
-                            {/* Status */}
-                            <div>
-                                <label htmlFor="task-status" className={labelClass}>Status</label>
-                                <select
-                                    id="task-status"
-                                    className={`${inputClass} ${errors.status ? errorInputClass : normalInputClass}`}
-                                    { ...register("status", { 
-                                        required: true,
-                                        validate: value => (allowedTaskStatuses.includes(value))
-                                    }) }
-                                >
-                                    <option value="todo">To do</option>
-                                    <option value="in_progress">In progress</option>
-                                    <option value="done">Done</option>
-                                </select>
-                            </div>
-
-                            {/* Priority */}
-                            <div>
-                                <label htmlFor="task-priority" className={labelClass}>Priority</label>
-                                <select
-                                    id="task-priority"
-                                    className={`${inputClass} ${errors.priority ? errorInputClass : normalInputClass}`}
-                                    { ...register("priority", { 
-                                        required: true,
-                                        validate: value => (allowedTaskPriorities.includes(value))
-                                    }) }
-                                >
-                                    <option value="low">Low</option>
-                                    <option value="medium">Medium</option>
-                                    <option value="high">High</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        {errors.root?.serverError && (
-                            <p role="alert" className="text-sm text-danger">
-                                {errors.root.serverError.message}
-                            </p>
-                        )}
-
-                        <div className="flex justify-end gap-3 border-t border-border-subtle pt-5">
                             <button
                                 type="button"
                                 onClick={onClose}
-                                className="cursor-pointer rounded-lg border border-border px-4 py-2 text-sm text-text-secondary hover:bg-surface-hover"
+                                aria-label="Close modal"
+                                className="cursor-pointer rounded-lg p-2 text-text-muted hover:bg-surface-hover"
                             >
-                                Cancel
-                            </button>
-
-                            <button
-                                type="submit"
-                                className="flex cursor-pointer items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
-                                disabled={isSubmitting}
-                            >
-                                {isSubmitting ? "Submitting..." : "Submit"}
+                                <X size={20} />
                             </button>
                         </div>
-                    </form>
+
+                        <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+                            {/* title */}
+                            <div>
+                                <label htmlFor="task-title" className={labelClass}>
+                                    Title <span className="text-danger">*</span>
+                                </label>
+                                <input 
+                                    id="task-title"
+                                    type="text" 
+                                    aria-required="true"
+                                    aria-invalid={!!errors.title}
+                                    className={`${inputClass} ${
+                                        errors.title ? errorInputClass : normalInputClass
+                                    }`}
+                                    { ...register("title", {
+                                        required: true,
+                                        validate: value => value.trim().length > 0,
+                                        maxLength: 255
+                                    }) }
+                                />
+                            </div>
+
+                            {/* description */}
+                            <div>
+                                <label htmlFor="task-description" className={labelClass}>Description</label>
+                                <textarea 
+                                    id="task-description"
+                                    rows={10}
+                                    className={`${inputClass} ${errors.description ? errorInputClass : normalInputClass} resize-y`}
+                                    { ...register("description") }
+                                />
+                            </div>
+
+                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                {/* assigned to */}
+                                <div>
+                                    <label htmlFor="task-assignee" className={labelClass}>Assigned to</label>
+                                    <select 
+                                        id="task-assignee"
+                                        disabled={isPending || isError}
+                                        aria-invalid={!!errors.assignedToUserId}
+                                        className={`
+                                            ${inputClass}
+                                            ${errors.assignedToUserId
+                                                ? errorInputClass
+                                                : normalInputClass}
+                                            disabled:bg-surface-muted
+                                        `}
+                                        { ...register("assignedToUserId", {
+                                            setValueAs: value => (value === "" || value === null ? null : Number(value))
+                                        }) }
+                                    >
+                                        <option value="">
+                                            {isPending ? "Loading users..." : "Unassigned"}
+                                        </option>
+
+                                        {!isPending && !isError && users.map(user => (
+                                            <option key={user.id} value={user.id}>
+                                                {user.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                {/* Due date */}
+                                <div>
+                                    <label htmlFor="task-due-date" className={labelClass}>Due date</label>
+                                    <input
+                                        id="task-due-date"
+                                        type="date"
+                                        className={`
+                                            ${inputClass} 
+                                            ${errors.dueDate ? errorInputClass : normalInputClass}
+                                            ${isOverdue ? "shadow-[0_0_12px_2px] shadow-danger/20" : ""}
+                                        `}
+                                        { ...register("dueDate") }
+                                    />
+                                </div>
+
+                                {/* Status */}
+                                <div>
+                                    <label htmlFor="task-status" className={labelClass}>Status</label>
+                                    <select
+                                        id="task-status"
+                                        className={`${inputClass} ${errors.status ? errorInputClass : normalInputClass}`}
+                                        { ...register("status", { 
+                                            required: true,
+                                            validate: value => (TASK_STATUSES.includes(value))
+                                        }) }
+                                    >
+                                        {TASK_STATUSES_DETAILED.map(col => (
+                                            <option value={col.status} key={col.status}>{col.label}</option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                {/* Priority */}
+                                <div>
+                                    <label htmlFor="task-priority" className={labelClass}>Priority</label>
+                                    <select
+                                        id="task-priority"
+                                        className={`${inputClass} ${errors.priority ? errorInputClass : normalInputClass}`}
+                                        { ...register("priority", { 
+                                            required: true,
+                                            validate: value => (TASK_PRIORITIES.includes(value))
+                                        }) }
+                                    >
+                                        {TASK_PRIORITIES_DETAILED.map(col => (
+                                            <option value={col.status} key={col.status}>{col.label}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                            </div>
+
+                            {errors.root?.serverError && (
+                                <p role="alert" className="text-sm text-danger">
+                                    {errors.root.serverError.message}
+                                </p>
+                            )}
+
+                            <div className="flex justify-between gap-3 border-t border-border-subtle pt-5">
+                                { canDelete && (
+                                    <div>
+                                        <button 
+                                            type="button"
+                                            onClick={() => setIsConfirmationOpen(true)}
+                                            disabled={deleteTaskMutation.isPending || isSubmitting}
+                                            className="flex items-center gap-1 cursor-pointer rounded-lg border border-danger px-4 py-2 text-sm text-danger hover:bg-danger/10"
+                                        >
+                                            <Trash size={16} />
+                                            {deleteTaskMutation.isPending ? "Deleting..." : "Delete task"}
+                                        </button>
+                                    </div>
+                                ) }
+                                <div className="ml-auto flex gap-3">
+                                    <button
+                                        type="button"
+                                        onClick={onClose}
+                                        className="cursor-pointer rounded-lg border border-border px-4 py-2 text-sm text-text-secondary hover:bg-surface-hover"
+                                    >
+                                        Cancel
+                                    </button>
+
+                                    <button
+                                        type="submit"
+                                        className="flex cursor-pointer items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
+                                        disabled={isSubmitting || deleteTaskMutation.isPending}
+                                    >
+                                        {isSubmitting ? "Submitting..." : "Submit"}
+                                    </button>
+                                </div>
+                            </div>
+
+                        </form>
+                    </div>
                 </div>
-            </div>
-        </dialog>,
+            </dialog>,
+            {isConfirmationOpen && (
+                <ConfirmationModal
+                    title="Delete task"
+                    message={`Are you sure you want to delete "${taskData.title}"? This action cannot be undone.`}
+                    confirmLabel="Delete task"
+                    variant="danger"
+                    onCancel={() => setIsConfirmationOpen(false)}
+                    onConfirm={() => {
+                        setIsConfirmationOpen(false)
+                        void handleTaskDelete()
+                    }}
+                />
+            )}
+        </>,
         document.body
     )
 }

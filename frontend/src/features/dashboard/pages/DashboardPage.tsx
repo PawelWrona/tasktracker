@@ -33,7 +33,7 @@ export default function DashboardPage() {
     }
 
     return (
-        <div className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-3">
+        <div className="flex min-h-0 min-w-0 w-full flex-1 flex-col gap-3">
             <div className="shrink-0">
                 <TaskToolbar
                     filters={tasksFilters}

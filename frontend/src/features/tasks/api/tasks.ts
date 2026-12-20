@@ -1,9 +1,6 @@
 import { ApiError, isErrorResponse } from "../../../shared/api/api"
 import { authenticatedFetch } from "../../auth/api/auth"
-
-
-export const allowedTaskStatuses = ["todo", "in_progress", "done"]
-export const allowedTaskPriorities = ["low", "medium", "high"]
+import type { TaskStatus, TaskPriority } from "../constants/taskConstants"
 
 export type Task = {
     id: number,
@@ -11,8 +8,8 @@ export type Task = {
     assigned_to_user_id: number | null,
     title: string,
     description: string,
-    status: "todo" | "in_progress" | "done",
-    priority: "low" | "medium" | "high",
+    status: TaskStatus,
+    priority: TaskPriority,
     due_date: string | null,
     created_at: string,
     updated_at: string,
@@ -34,7 +31,7 @@ function isTask(value: unknown): value is Task {
         (obj.assigned_to_user_id === null || typeof obj.assigned_to_user_id === "number") &&
         typeof obj.title === "string" &&
         typeof obj.description === "string" &&
-        (obj.status === "todo" || obj.status === "in_progress" || obj.status === "done") &&
+        (obj.status === "todo" || obj.status === "in_progress" || obj.status === "done" || obj.status === "in_review") &&
         (obj.priority === "low" || obj.priority === "medium" || obj.priority === "high") &&
         (obj.due_date === null || typeof obj.due_date === "string") &&
         typeof obj.created_at === "string" &&
@@ -154,8 +151,8 @@ type CreateTaskRequest = {
     assigned_to_user_id?: number | null;
     title: string;
     description?: string;
-    status?: "todo" | "in_progress" | "done";
-    priority?: "low" | "medium" | "high";
+    status?: TaskStatus;
+    priority?: TaskPriority;
     due_date?: string | null;
 }
 
@@ -205,8 +202,8 @@ type UpdateTaskRequest = {
     assigned_to_user_id?: number | null;
     title?: string;
     description?: string;
-    status?: "todo" | "in_progress" | "done";
-    priority?: "low" | "medium" | "high";
+    status?: TaskStatus;
+    priority?: TaskPriority;
     due_date?: string | null;
 }
 
@@ -221,6 +218,46 @@ export async function updateTask({request, taskId}: UpdateTaskParams): Promise<v
         headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify(request)
+    })
+
+    if (!response.ok) {
+        let errData: unknown
+
+        try {
+            errData = await response.json()
+        } catch {
+            throw new ApiError(
+                response.status,
+                "Unexpected error occured"
+            )
+        }
+
+        if (!isErrorResponse(errData)) {
+            throw new ApiError(
+                response.status,
+                "Unexpected error occured"
+            )
+        }
+
+        throw new ApiError(
+            response.status,
+            errData.message,
+            errData.errors
+        )
+    }
+
+    if (response.status !== 204) {
+        throw new ApiError(
+            response.status,
+            "Unexpected response from the server"
+        )
+    }
+}
+
+export async function deleteTask(taskId: number): Promise<void>{
+    const response = await authenticatedFetch(`/api/tasks/${taskId}`, {
+        method: "DELETE",
+        credentials: "include"
     })
 
     if (!response.ok) {
