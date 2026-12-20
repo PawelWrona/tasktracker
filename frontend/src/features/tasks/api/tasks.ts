@@ -253,3 +253,43 @@ export async function updateTask({request, taskId}: UpdateTaskParams): Promise<v
         )
     }
 }
+
+export async function deleteTask(taskId: number): Promise<void>{
+    const response = await authenticatedFetch(`/api/tasks/${taskId}`, {
+        method: "DELETE",
+        credentials: "include"
+    })
+
+    if (!response.ok) {
+        let errData: unknown
+
+        try {
+            errData = await response.json()
+        } catch {
+            throw new ApiError(
+                response.status,
+                "Unexpected error occured"
+            )
+        }
+
+        if (!isErrorResponse(errData)) {
+            throw new ApiError(
+                response.status,
+                "Unexpected error occured"
+            )
+        }
+
+        throw new ApiError(
+            response.status,
+            errData.message,
+            errData.errors
+        )
+    }
+
+    if (response.status !== 204) {
+        throw new ApiError(
+            response.status,
+            "Unexpected response from the server"
+        )
+    }
+}
