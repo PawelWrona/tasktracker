@@ -83,15 +83,15 @@ export async function getUsers(): Promise<User[]> {
     return responseData.users
 }
 
-type GetCurrentUserResponse = {
+export type CurrentUser = {
     id: number,
     name: string,
     email: string,
     role: UserRole,
-    avatar_url: string | null, 
+    avatar_url: string | null,
 }
 
-function isGetCurrentUserResponse(value: unknown): value is GetCurrentUserResponse {
+function isCurrentUser(value: unknown): value is CurrentUser {
     return (
         typeof value === "object" &&
         value !== null &&
@@ -111,7 +111,7 @@ function isGetCurrentUserResponse(value: unknown): value is GetCurrentUserRespon
     )
 }
 
-export async function getCurrentUser(signal?: AbortSignal): Promise<GetCurrentUserResponse> {
+export async function getCurrentUser(signal?: AbortSignal): Promise<CurrentUser> {
     const response = await authenticatedFetch("/api/users/me", {
         method: "GET",
         credentials: "include",
@@ -154,7 +154,7 @@ export async function getCurrentUser(signal?: AbortSignal): Promise<GetCurrentUs
         )
     }
 
-    if (!isGetCurrentUserResponse(responseData)) {
+    if (!isCurrentUser(responseData)) {
         throw new ApiError(
             response.status,
             "Unexpected response from the server"

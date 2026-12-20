@@ -11,6 +11,7 @@ import { useNavigate } from "react-router";
 import {TASK_PRIORITIES, TASK_PRIORITIES_DETAILED, TASK_STATUSES, TASK_STATUSES_DETAILED } from "../constants/taskConstants";
 import { useCurrentUser } from "../../users/hooks/useCurrentUser";
 import ConfirmationModal from "../../../shared/components/ConfirmationModal";
+import { canDeleteTask } from "../permissions/taskPermissions";
 
 type TaskEditModalProps = {
     taskData: Task,
@@ -47,9 +48,7 @@ export default function TaskEditModal({ taskData, onClose, tasksQueryKey }: Task
     const { data: users = [], isPending, isError } = useUsers()
 
     const { data: currentUser } = useCurrentUser()
-    const canDelete = currentUser !== undefined && (
-        currentUser.role === "admin" || currentUser.id === taskData.created_by_user_id
-    )
+    const canDelete = canDeleteTask(currentUser, taskData)
 
     const [isConfirmationOpen, setIsConfirmationOpen] = useState(false)
 
