@@ -4,14 +4,14 @@ import { useUsers } from "../../users/hooks/useUsers";
 import { useEffect, useRef, useState } from "react";
 import { useForm, type SubmitHandler } from "react-hook-form";
 import { type TaskFormValues } from "../types/taskForm";
-import { deleteTask, updateTask, type Task } from "../api/tasks";
+import { deleteTask, updateTask, type Task, type UpdateTaskRequest } from "../api/tasks";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "../../../shared/api/api";
 import { useNavigate } from "react-router";
 import {TASK_PRIORITIES, TASK_PRIORITIES_DETAILED, TASK_STATUSES, TASK_STATUSES_DETAILED } from "../constants/taskConstants";
 import { useCurrentUser } from "../../users/hooks/useCurrentUser";
 import ConfirmationModal from "../../../shared/components/ConfirmationModal";
-import { canDeleteTask } from "../permissions/taskPermissions";
+import { canChangeTaskStatus, canDeleteTask, canEditTask } from "../permissions/taskPermissions";
 
 type TaskEditModalProps = {
     taskData: Task,
@@ -49,6 +49,8 @@ export default function TaskEditModal({ taskData, onClose, tasksQueryKey }: Task
 
     const { data: currentUser } = useCurrentUser()
     const canDelete = canDeleteTask(currentUser, taskData)
+    const canEdit = canEditTask(currentUser, taskData)
+    const canChangeStatus = canChangeTaskStatus(currentUser, taskData)
 
     const [isConfirmationOpen, setIsConfirmationOpen] = useState(false)
 
@@ -95,15 +97,28 @@ export default function TaskEditModal({ taskData, onClose, tasksQueryKey }: Task
     const onSubmit: SubmitHandler<TaskFormValues> = async (data) => {
         clearErrors("root")
 
-        const payload = {
-            title: data.title.trim(),
-            description: data.description.trim(),
-            assigned_to_user_id: data.assignedToUserId ?? null,
-            due_date: data.dueDate
-                ? new Date(`${data.dueDate}T00:00:00`).toISOString()
-                : null,
-            status: data.status,
-            priority: data.priority
+        let payload: UpdateTaskRequest
+
+        if (canEdit) {
+            payload = {
+                title: data.title.trim(),
+                description: data.description.trim(),
+                assigned_to_user_id: data.assignedToUserId ?? null,
+                due_date: data.dueDate
+                    ? new Date(`${data.dueDate}T00:00:00`).toISOString()
+                    : null,
+                status: data.status,
+                priority: data.priority
+            }
+        } else if (canChangeStatus) {
+            payload = { status: data.status }
+        } else {
+            setError("root.serverError", {
+                type: "manual",
+                message: "You don't have permissions to do this action."
+            })
+
+            return
         }
 
         try {
@@ -113,6 +128,15 @@ export default function TaskEditModal({ taskData, onClose, tasksQueryKey }: Task
             if (err instanceof ApiError) {
                 if (err.status === 401) {
                     navigate("/login", { replace: true })
+                    return
+                }
+
+                if (err.status === 403) {
+                    setError("root.serverError", {
+                        type: "server",
+                        message: "You don't have permissions to do this action."
+                    })
+
                     return
                 }
 
@@ -238,9 +262,10 @@ export default function TaskEditModal({ taskData, onClose, tasksQueryKey }: Task
                                     type="text" 
                                     aria-required="true"
                                     aria-invalid={!!errors.title}
+                                    readOnly={!canEdit}
                                     className={`${inputClass} ${
                                         errors.title ? errorInputClass : normalInputClass
-                                    }`}
+                                    } read-only:bg-surface-muted read-only:cursor-default`}
                                     { ...register("title", {
                                         required: true,
                                         validate: value => value.trim().length > 0,
@@ -255,7 +280,8 @@ export default function TaskEditModal({ taskData, onClose, tasksQueryKey }: Task
                                 <textarea 
                                     id="task-description"
                                     rows={10}
-                                    className={`${inputClass} ${errors.description ? errorInputClass : normalInputClass} resize-y`}
+                                    readOnly={!canEdit}
+                                    className={`${inputClass} ${errors.description ? errorInputClass : normalInputClass} resize-y read-only:bg-surface-muted read-only:cursor-default`}
                                     { ...register("description") }
                                 />
                             </div>
@@ -266,7 +292,7 @@ export default function TaskEditModal({ taskData, onClose, tasksQueryKey }: Task
                                     <label htmlFor="task-assignee" className={labelClass}>Assigned to</label>
                                     <select 
                                         id="task-assignee"
-                                        disabled={isPending || isError}
+                                        disabled={!canEdit || isPending || isError}
                                         aria-invalid={!!errors.assignedToUserId}
                                         className={`
                                             ${inputClass}
@@ -274,6 +300,7 @@ export default function TaskEditModal({ taskData, onClose, tasksQueryKey }: Task
                                                 ? errorInputClass
                                                 : normalInputClass}
                                             disabled:bg-surface-muted
+                                            disabled:opacity-60 disabled:cursor-not-allowed
                                         `}
                                         { ...register("assignedToUserId", {
                                             setValueAs: value => (value === "" || value === null ? null : Number(value))
@@ -297,10 +324,12 @@ export default function TaskEditModal({ taskData, onClose, tasksQueryKey }: Task
                                     <input
                                         id="task-due-date"
                                         type="date"
+                                        readOnly={!canEdit}
                                         className={`
                                             ${inputClass} 
                                             ${errors.dueDate ? errorInputClass : normalInputClass}
                                             ${isOverdue ? "shadow-[0_0_12px_2px] shadow-danger/20" : ""}
+                                            read-only:bg-surface-muted read-only:cursor-default
                                         `}
                                         { ...register("dueDate") }
                                     />
@@ -311,7 +340,8 @@ export default function TaskEditModal({ taskData, onClose, tasksQueryKey }: Task
                                     <label htmlFor="task-status" className={labelClass}>Status</label>
                                     <select
                                         id="task-status"
-                                        className={`${inputClass} ${errors.status ? errorInputClass : normalInputClass}`}
+                                        disabled={!canChangeStatus}
+                                        className={`${inputClass} ${errors.status ? errorInputClass : normalInputClass} disabled:opacity-60 disabled:cursor-not-allowed`}
                                         { ...register("status", { 
                                             required: true,
                                             validate: value => (TASK_STATUSES.includes(value))
@@ -328,7 +358,8 @@ export default function TaskEditModal({ taskData, onClose, tasksQueryKey }: Task
                                     <label htmlFor="task-priority" className={labelClass}>Priority</label>
                                     <select
                                         id="task-priority"
-                                        className={`${inputClass} ${errors.priority ? errorInputClass : normalInputClass}`}
+                                        disabled={!canEdit}
+                                        className={`${inputClass} ${errors.priority ? errorInputClass : normalInputClass} disabled:opacity-60 disabled:cursor-not-allowed`}
                                         { ...register("priority", { 
                                             required: true,
                                             validate: value => (TASK_PRIORITIES.includes(value))
@@ -347,6 +378,14 @@ export default function TaskEditModal({ taskData, onClose, tasksQueryKey }: Task
                                 </p>
                             )}
 
+                            {!canEdit && (
+                                <p className="text-sm text-text-muted">
+                                    {canChangeStatus
+                                        ? "You can only change the status of this task."
+                                        : "You have read-only access to this task."}
+                                </p>
+                            )}
+
                             <div className="flex justify-between gap-3 border-t border-border-subtle pt-5">
                                 { canDelete && (
                                     <div>
@@ -354,7 +393,7 @@ export default function TaskEditModal({ taskData, onClose, tasksQueryKey }: Task
                                             type="button"
                                             onClick={() => setIsConfirmationOpen(true)}
                                             disabled={deleteTaskMutation.isPending || isSubmitting}
-                                            className="flex items-center gap-1 cursor-pointer rounded-lg border border-danger px-4 py-2 text-sm text-danger hover:bg-danger/10"
+                                            className="flex items-center gap-1 cursor-pointer rounded-lg border border-danger px-4 py-2 text-sm text-danger hover:bg-danger/10 disabled:opacity-60 disabled:cursor-not-allowed"
                                         >
                                             <Trash size={16} />
                                             {deleteTaskMutation.isPending ? "Deleting..." : "Delete task"}
@@ -370,20 +409,22 @@ export default function TaskEditModal({ taskData, onClose, tasksQueryKey }: Task
                                         Cancel
                                     </button>
 
-                                    <button
-                                        type="submit"
-                                        className="flex cursor-pointer items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
-                                        disabled={isSubmitting || deleteTaskMutation.isPending}
-                                    >
-                                        {isSubmitting ? "Submitting..." : "Submit"}
-                                    </button>
+                                    { canChangeStatus && (
+                                        <button
+                                            type="submit"
+                                            className="flex cursor-pointer items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60 disabled:opacity-60 disabled:cursor-not-allowed"
+                                            disabled={isSubmitting || deleteTaskMutation.isPending}
+                                        >
+                                            {isSubmitting ? "Submitting..." : "Submit"}
+                                        </button>
+                                    )}
                                 </div>
                             </div>
 
                         </form>
                     </div>
                 </div>
-            </dialog>,
+            </dialog>
             {isConfirmationOpen && (
                 <ConfirmationModal
                     title="Delete task"
