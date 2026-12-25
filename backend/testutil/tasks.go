@@ -53,3 +53,14 @@ func CleanupTestTask(t *testing.T, db *sqlx.DB, taskId int64) {
 		}
 	})
 }
+
+func AssignUserToTestTask(ctx context.Context, t *testing.T, db *sqlx.DB, taskID int64, assignedUserID int64) {
+	t.Helper()
+
+	const dml = `UPDATE tasks SET assigned_to_user_id = $1 WHERE id = $2;`
+
+	_, err := db.ExecContext(ctx, dml, assignedUserID, taskID)
+	if err != nil {
+		t.Fatalf("failed to update assigned_to_user_id field for task %d: %v", taskID, err)
+	}
+}

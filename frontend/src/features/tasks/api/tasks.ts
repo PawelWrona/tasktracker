@@ -198,7 +198,7 @@ export async function createTask(request: CreateTaskRequest): Promise<void> {
     }
 }
 
-type UpdateTaskRequest = {
+export type UpdateTaskRequest = {
     assigned_to_user_id?: number | null;
     title?: string;
     description?: string;
